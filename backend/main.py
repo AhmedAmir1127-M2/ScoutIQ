@@ -3,12 +3,17 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Literal
 import pandas as pd
+import os
 from backend.engine import Engine, ROOT, records
 from backend import db
 E=Engine()
+READ_ONLY = E.demo or os.getenv("SCOUTIQ_READ_ONLY", "0") == "1" or bool(os.getenv("RENDER"))
+def require_writable():
+    if READ_ONLY: raise HTTPException(403, "Shortlist disabled in read-only mode")
 @asynccontextmanager
 async def lifespan(app):
-    db.init(); yield
+    if not READ_ONLY: db.init()
+    yield
 app=FastAPI(title='ScoutIQ API',version='1.0.0',lifespan=lifespan)
 class Recommend(BaseModel):
     profile_id:str
@@ -36,7 +41,7 @@ def safe(fn,*a,**kw):
 @app.get('/health')
 def health():return {'status':'ok','profiles':len(E.players)}
 @app.get('/metadata')
-def metadata():return {**E.metadata,'features':E.features,'leagues':sorted(E.players.league.unique().tolist())}
+def metadata():return {**E.metadata,'demo':E.demo,'read_only':READ_ONLY,'features':E.features,'leagues':sorted(E.players.league.unique().tolist())}
 @app.get('/players')
 def players(position:str='',league:str='',search:str='',min_minutes:int=Query(900,ge=900),limit:int=Query(2000,ge=1,le=2000)):
     d=E.players
@@ -54,12 +59,18 @@ def recruit(req:Recruit):return safe(E.recruit,**req.model_dump())
 def clusters(position:str):return records(E.clusters[E.clusters.position_group==position])
 @app.get('/evaluation')
 def evaluation():
+    if E.demo: return {'demo': True}
     names=['temporal_validation_summary','optimization_summary','cluster_stability','pca_evaluation','preprocessing_experiments','clustering_evaluation']
     return {n:records(pd.read_csv(ROOT/'reports'/f'{n}.csv')) for n in names}
 @app.get('/shortlist')
-def shortlist():return [{**r,'player':safe(E.profile,r['profile_id'])['display_name']} for r in db.list_items()]
+def shortlist():
+    require_writable()
+    return [{**r,'player':safe(E.profile,r['profile_id'])['display_name']} for r in db.list_items()]
 @app.post('/shortlist')
 def save(req:Shortlist):
+    require_writable()
     safe(E.profile,req.profile_id);db.add(req.profile_id,req.note);return {'status':'saved'}
 @app.delete('/shortlist')
-def remove(profile_id:str):db.remove(profile_id);return {'status':'removed'}
+def remove(profile_id:str):
+    require_writable()
+    db.remove(profile_id);return {'status':'removed'}

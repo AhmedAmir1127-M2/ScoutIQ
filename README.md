@@ -55,3 +55,22 @@ Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data). Credit Stat
 ## Verification
 
 Seven API tests passed in the build environment, including reproduction of the Messi/Neymar result, the Zlatan striker ranking, explanation totals, shortlist persistence and request validation. Python compilation passed. Streamlit is not installed in that environment, so interactive frontend execution, PostgreSQL, Docker and public hosting have not been verified. Dependency ranges avoid pickle-version coupling; they are not an exact lockfile. Run tests and smoke-test all pages after installation.
+
+## Data Source and Attribution
+
+ScoutIQ uses historical football event data from
+StatsBomb Open Data for non-commercial research
+and educational purposes.
+
+Data provider: StatsBomb
+https://github.com/hudl/open-data
+
+Season: 2015/2016
+
+ScoutIQ is an independent portfolio project and
+is not affiliated with or endorsed by StatsBomb.
+## Cloud demonstration
+
+Public demo uses independently generated fictional profiles (288), not the historical exports. It illustrates recommendation, clustering, comparison and recruitment mechanics; it does not reproduce real-player results. Historical mode remains the default locally. Set `SCOUTIQ_MODE=demo` and `SCOUTIQ_READ_ONLY=1` in Render; shortlist endpoints are disabled. The source repository does not need data/, models/, reports/ or notebooks/ to deploy the demo. Do not publish historical data or analysis until applicable permissions and StatsBomb logo attribution are satisfied.
+
+Render: Python 3.12.10, build `pip install -r requirements.txt`, start `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, health `/health`. Streamlit: entry point `frontend/app.py`; set `SCOUTIQ_API_URL` in Community Cloud secrets to your actual HTTPS Render URL. Do not include credentials in the repository. Cloud demo evaluation page intentionally does not display historical results. Run `python -m pytest -q tests/test_cloud_demo.py` for the independent fixture smoke test. For historical tests with the private files present, run `python -m pytest -q tests/test_api.py` locally with demo mode unset.

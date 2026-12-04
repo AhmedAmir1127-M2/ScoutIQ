@@ -15,7 +15,7 @@ def api(path,method='GET',**kw):
         st.error(f'API request failed: {e}');st.stop()
 @st.cache_data(ttl=300)
 def initial():return api('/metadata'),pd.DataFrame(api('/players'))
-meta,players=initial(); positions=list(meta['features']); leagues=meta['leagues']
+meta,players=initial(); demo=meta.get('demo',False); read_only=meta.get('read_only',False); positions=list(meta['features']); leagues=meta['leagues']
 labels=dict(zip(players.profile_id,players.display_name+' · '+players.team+' · '+players.position_group))
 def choose(label,df=players,key=None,default=None):
     ids=df.profile_id.tolist(); idx=next((i for i,v in enumerate(ids) if default and labels[v].startswith(default+' ·')),0)
@@ -30,19 +30,22 @@ def nice(f):return f.replace('_per90',' / 90').replace('_',' ').title()
 base=['display_name','team','league','position_group','minutes_played']
 with st.sidebar:
     st.markdown('## ⚽ SCOUTIQ')
-    st.caption('RECRUITMENT INTELLIGENCE / 2015–16')
-    page=st.radio('Workspace',['Overview','Player explorer','Similarity engine','Player comparison','Smart recruitment','Playing styles','Model evaluation','Scouting reports','Shortlist'],label_visibility='collapsed')
-    st.divider();st.caption('Historical research edition · StatsBomb Open Data');st.caption('Not a live transfer database. Scores are not transfer success probabilities.')
-st.markdown('<div class="eyebrow">SCOUTIQ / HISTORICAL RESEARCH EDITION</div>',unsafe_allow_html=True)
+    st.caption('FICTIONAL PUBLIC DEMO' if demo else 'RECRUITMENT INTELLIGENCE / 2015–16')
+    pages=['Overview','Player explorer','Similarity engine','Player comparison','Smart recruitment','Playing styles','Model evaluation','Scouting reports']
+    if not read_only: pages.append('Shortlist')
+    page=st.radio('Workspace',pages,label_visibility='collapsed')
+    st.divider();st.caption('Independent synthetic data' if demo else 'Historical research edition · StatsBomb Open Data');st.caption('Not a live transfer database. Scores are not transfer success probabilities.')
+st.markdown('<div class="eyebrow">SCOUTIQ / '+('FICTIONAL PUBLIC DEMO' if demo else 'HISTORICAL RESEARCH EDITION')+'</div>',unsafe_allow_html=True)
+if demo: st.info('All player names, clubs and statistics are fictional. This demo illustrates the software, not real football findings.')
 st.title(page)
 if page=='Overview':
-    st.write('Discover statistically similar footballers and build data-driven recruitment shortlists across four European leagues.')
-    for c,(label,value) in zip(st.columns(4),[('Matches',meta['total_matches']),('Player-match records',meta['player_match_records']),('Outfield profiles',len(players)),('Position groups',len(positions))]):c.metric(label,f'{value:,}')
+    st.write('Discover statistically similar footballers and build data-driven recruitment shortlists across four leagues.')
+    for c,(label,value) in zip(st.columns(4),([('Clubs',players.team.nunique()),('Leagues',players.league.nunique())] if demo else [('Matches',meta['total_matches']),('Player-match records',meta['player_match_records'])])+[('Outfield profiles',len(players)),('Position groups',len(positions))]):c.metric(label,f'{value:,}')
     a,b=st.columns(2)
     a.plotly_chart(px.bar(players.position_group.value_counts().rename_axis('Position').reset_index(name='Profiles'),x='Profiles',y='Position',orientation='h',title='Positional coverage'),use_container_width=True)
     b.plotly_chart(px.pie(players,names='league',hole=.55,title='League coverage'),use_container_width=True)
     st.subheader('Scoring leaders');table(players.nlargest(10,'goals'),base+['goals','xg','goals_per90'])
-    st.info('Data covers the 2015/16 season. Outfield profiles require 900 regulation-time minutes. Cross-league metrics are not adjusted for opposition or possession.')
+    if not demo: st.info('Data covers the 2015/16 season. Outfield profiles require 900 regulation-time minutes. Cross-league metrics are not adjusted for opposition or possession.')
 elif page=='Player explorer':
     a,b,c=st.columns(3);pos=a.selectbox('Position',['All']+positions);league=b.selectbox('League',['All']+leagues);q=c.text_input('Search player')
     mins=st.slider('Minimum minutes',900,3400,900,100)
@@ -75,6 +78,9 @@ elif page=='Playing styles':
     st.plotly_chart(px.scatter(d,x='PC1',y='PC2',color='cluster',hover_name='display_name',hover_data=['team','league'],title='PCA projection of K-Means clusters'),use_container_width=True)
     table(d.groupby('cluster')[meta['features'][pos]].mean().reset_index());st.caption('Cluster IDs are position-specific. Overlapping clusters and incomplete PCA variance limit tactical interpretation.')
 elif page=='Model evaluation':
+    if demo:
+        st.info('Historical evaluation reports are retained in the private research edition. Synthetic fixtures are not evidence of real-world model performance.')
+        st.stop()
     e=api('/evaluation');a,b,c=st.columns(3);a.metric('Algorithm agreement','69.87%');b.metric('Temporal overlap','20.0%');c.metric('Random baseline','8.6%')
     st.plotly_chart(px.bar(pd.DataFrame(e['temporal_validation_summary']),x='position',y=['stability','random_baseline'],barmode='group',title='Top-10 temporal overlap (%)'),use_container_width=True)
     for k in ['optimization_summary','cluster_stability','pca_evaluation','preprocessing_experiments','clustering_evaluation']:
@@ -84,7 +90,7 @@ elif page=='Scouting reports':
     pid=choose('Player');p=players.set_index('profile_id').loc[pid];st.subheader(p.display_name);st.write(f'{p.team} · {p.league} · {p.position_group} · {p.season}')
     fs=meta['features'][p.position_group];stats=pd.DataFrame({'Metric':fs,'Value':[p[f] for f in fs]});table(stats)
     rec=pd.DataFrame(api('/recommend','POST',json={'profile_id':pid}));table(rec,base+['score'])
-    text=f"# ScoutIQ scouting report: {p.display_name}\n\n{p.team} | {p.league} | {p.season}\n\nMinutes: {p.minutes_played:.1f}\n\n"+'\n'.join(f'- {nice(f)}: {p[f]:.3f}' for f in fs)+'\n\n## Similar players (cosine)\n'+'\n'.join(f'- {r.display_name} ({r.team}): {r.score:.3f}' for r in rec.itertuples())+'\n\nSource: StatsBomb Open Data. Historical statistics; not transfer advice.\n'
+    text=f"# ScoutIQ scouting report: {p.display_name}\n\n{p.team} | {p.league} | {p.season}\n\nMinutes: {p.minutes_played:.1f}\n\n"+'\n'.join(f'- {nice(f)}: {p[f]:.3f}' for f in fs)+'\n\n## Similar players (cosine)\n'+'\n'.join(f'- {r.display_name} ({r.team}): {r.score:.3f}' for r in rec.itertuples())+'\n\nSource: '+('Independent synthetic fixtures; fictional statistics.' if demo else 'StatsBomb Open Data. Historical statistics; not transfer advice.')+'\n'
     st.download_button('Download scouting report',text,'scouting_report.md','text/markdown')
 else:
     st.warning('Local/shared demo shortlist — no user accounts or access isolation. Do not enter confidential information.')

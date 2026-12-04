@@ -1,5 +1,7 @@
 from pathlib import Path
 import json
+import os
+from backend.demo import build_demo
 import numpy as np
 import pandas as pd
 from sklearn.impute import SimpleImputer
@@ -17,11 +19,18 @@ def records(df):
 
 class Engine:
     def __init__(self):
-        self.players = load('model_dataset')
-        self.percentiles = load('player_percentiles').set_index('profile_id',drop=False)
-        self.clusters = load('clustered_players')
-        self.features = json.loads((ROOT/'models/position_features.json').read_text())
-        self.metadata = json.loads((ROOT/'models/project_metadata.json').read_text())
+        self.demo = os.getenv("SCOUTIQ_MODE", "historical").lower() == "demo"
+        if self.demo:
+            self.features = json.loads((ROOT/'backend/demo_features.json').read_text())
+            self.players, self.percentiles, self.clusters = build_demo(self.features)
+            self.metadata = {"season":"Fictional","total_matches":0,"player_match_records":0,
+                             "data_source":"Independent synthetic fixtures","outfield_profiles":len(self.players)}
+        else:
+            self.players = load('model_dataset')
+            self.percentiles = load('player_percentiles').set_index('profile_id',drop=False)
+            self.clusters = load('clustered_players')
+            self.features = json.loads((ROOT/'models/position_features.json').read_text())
+            self.metadata = json.loads((ROOT/'models/project_metadata.json').read_text())
         self.groups = {}
         for pos, features in self.features.items():
             d = self.players[self.players.position_group == pos].reset_index(drop=True)
