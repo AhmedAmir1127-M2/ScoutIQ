@@ -1,76 +1,253 @@
-# ScoutIQ | Football Recruitment Intelligence
 
-A historical football scouting research platform built from StatsBomb Open Data, covering four European leagues in 2015/16. The Streamlit interface calls a separate FastAPI service; the service reconstructs eight position-specific recommendation indexes from exported player statistics. SQLAlchemy persists a shared shortlist using SQLite by default or PostgreSQL via Docker Compose.
+# ScoutIQ | AI Football Recruitment Intelligence
 
-## Quick start (Windows CMD)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Scikit-learn](https://img.shields.io/badge/Scikit--learn-F7931E)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688)
+![Machine Learning](https://img.shields.io/badge/Machine-Learning-blue)
+![Status](https://img.shields.io/badge/Status-Deployed-success)
 
-Install Python 3.12 or 3.13 from python.org if needed. Open CMD inside the extracted ScoutIQ folder. Docker is **not required**.
+## Live Demo
 
-```bat
-py -3.12 -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m pytest -q
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+**[Launch ScoutIQ](https://scoutiq-ahmed.streamlit.app/)**
+
+ScoutIQ is an end-to-end machine learning platform designed
+for football player scouting, statistical similarity analysis,
+playing-style identification and data-driven recruitment.
+
+The project combines sports analytics, machine learning,
+data engineering and full-stack software development.
+
+## Project Highlights
+
+| Metric | Result |
+|---|---:|
+| Historical matches processed | 1,517 |
+| Player-match records | 41,880 |
+| Unique historical players | 2,166 |
+| Eligible outfield profiles | 1,230 |
+| European leagues | 4 |
+| Position-specific recommendation models | 8 |
+| Optimization configurations | 18 |
+| Missing matches | 0 |
+
+## Core Features
+
+- Interactive player exploration
+- KNN player recommendation engine
+- Cosine similarity analysis
+- Position-specific performance modeling
+- K-Means playing-style clustering
+- PCA dimensionality reduction
+- Explainable player recommendations
+- Percentile-based radar comparisons
+- Custom weighted recruitment rankings
+- Interactive model evaluation dashboard
+- FastAPI REST backend
+- Automated testing
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Football Event Data] --> B[Concurrent Data Pipeline]
+    B --> C[Feature Engineering]
+    C --> D[Season-Level Player Profiles]
+    D --> E[Machine Learning Engine]
+    E --> F[KNN and Cosine Similarity]
+    E --> G[K-Means and PCA]
+    E --> H[Recruitment Ranking]
+    F --> I[Application Layer]
+    G --> I
+    H --> I
+    I --> J[Streamlit Dashboard]
+    I --> K[FastAPI REST Backend]
 ```
 
-If you installed Python 3.13 instead, use `py -3.13 -m venv .venv`. Keep this terminal running. Open a second CMD in the same folder:
+## Machine Learning Methodology
 
-```bat
-.venv\Scripts\activate
-python -m streamlit run frontend/app.py
+### Data Engineering
+
+- Automated extraction of football events and lineups
+- Concurrent match processing
+- Persistent checkpointing
+- Error handling and retries
+- Data quality validation
+- Playing-time normalization
+- Season-level player aggregation
+
+### Feature Engineering
+
+Player performance features include:
+
+- Goals and expected goals per 90
+- Shots and assists per 90
+- Passing accuracy
+- Key passes
+- Successful dribbles
+- Tackles and interceptions
+- Pressures and ball recoveries
+- Carries and possession losses
+
+### Recommendation Engine
+
+Eight position-specific recommendation models compare
+players using standardized performance features.
+
+Two similarity methods are supported:
+
+- Euclidean distance using K-Nearest Neighbors
+- Cosine similarity
+
+### Unsupervised Learning
+
+K-Means clustering identifies statistical playing-style
+groups, while PCA provides two-dimensional visualizations
+of the original multidimensional feature space.
+
+### Explainable AI
+
+Feature-level squared-distance decomposition explains
+which performance metrics contribute most to differences
+between two player profiles.
+
+## Model Evaluation
+
+| Evaluation | Result |
+|---|---:|
+| KNN vs cosine top-10 agreement | 69.87% |
+| Mean clustering ARI | 0.9191 |
+| Highest PCA explained variance | 71.03% |
+| Baseline temporal stability | 20.00% |
+| Random recommendation baseline | 8.60% |
+| Baseline lift over random | 2.33x |
+| Highest experimental temporal overlap | 47.41% |
+
+Temporal validation was conducted using chronological
+match subsets from the 2015/2016 season.
+
+The highest experimental overlap was obtained using
+cosine similarity, a top-20 recommendation list and
+a minimum of 900 minutes in each validation period.
+
+These metrics measure recommendation agreement and
+stability, not classification accuracy or transfer success.
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming | Python |
+| Machine Learning | Scikit-learn |
+| Data Processing | Pandas, NumPy |
+| Backend | FastAPI |
+| Frontend | Streamlit |
+| Visualization | Plotly, Matplotlib |
+| Database | SQLite, PostgreSQL configuration |
+| Testing | Pytest |
+| Version Control | Git, GitHub |
+| CI/CD | GitHub Actions |
+| Deployment | Streamlit Community Cloud |
+
+## Project Structure
+
+```text
+ScoutIQ/
+├── backend/
+├── frontend/
+├── standalone/
+├── tests/
+├── .github/workflows/
+├── .streamlit/
+├── streamlit_app.py
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+├── setup_windows.bat
+├── start_windows.bat
+└── README.md
 ```
 
-Visit http://localhost:8501. API documentation: http://127.0.0.1:8000/docs. Health check: http://127.0.0.1:8000/health. Stop each server with Ctrl+C.
+## Installation
 
-## Docker (optional)
+Clone the repository:
 
-With Docker Desktop running, execute `docker compose up --build`. Both UI and API are bound to localhost by default. The database uses a named volume; the example password is for local development only. To stop: `docker compose down` (do not use `-v` unless you intend to delete data). The PostgreSQL database stores shortlist records; player analytics are loaded from the exported CSV files. This is not a full relational player warehouse.
+```bash
+git clone https://github.com/AhmedAmir1127-M2/ScoutIQ.git
+cd ScoutIQ
+```
 
-## Features
+Create a virtual environment and install dependencies:
 
-- Overview, searchable player explorer and downloadable CSVs
-- Cosine and Euclidean nearest-neighbor retrieval, with position and league filters
-- Percentile radar comparison and exact decomposition of squared Euclidean distance
-- Weighted percentile recruitment rankings with adjustable priorities
-- Original notebook K-Means cluster assignments and PCA coordinates
-- Evaluation dashboard, downloadable Markdown player reports and persistent shortlist
-- OpenAPI documentation, automated API tests and GitHub Actions workflow
+```bash
+python -m venv .venv
+pip install -r requirements.txt
+```
 
-## Data and methodology
+Activate the virtual environment before installing dependencies
+and running the application.
 
-1,517 matches, 41,880 player-match records, 2,166 unique footballers in the original extracted data, 1,329 eligible club-season profiles and 1,230 outfield profiles. The minimum full-season threshold is 900 regulation-time minutes. The uploaded export does not contain raw player-match records or the serialized KNN bundle. This app reconstructs median imputation, StandardScaler and distance calculations from the original model dataset and notebook feature definitions; it does not load pickle files. The original cluster and PCA outputs are used directly. No match downloads are needed to run the app.
+Run the standalone public demonstration:
 
-The notebook reported 69.87% top-10 KNN/cosine agreement, 20.0% first/second-half temporal overlap versus an 8.6% random baseline (942 comparable profiles), and 0.9191 mean ARI across positions for random-seed clustering stability. These are not accuracy scores. Exploratory optimization reached 47.41% overlap with cosine top-20 and 900 minutes in each half, on a smaller pool of 486 profiles; this is not an independent holdout result. Low silhouette scores indicate overlapping clusters. No transfer outcomes, live data, market values or age data are available. Team possession, opponent strength and league differences are not adjusted for. The notebook's exported reports are retained unchanged.
+```bash
+python -m streamlit run streamlit_app.py
+```
 
-## API
-
-`GET /health`, `/metadata`, `/players`, `/clusters?position=Striker`, `/evaluation`, `/shortlist`; `POST /recommend`, `/compare`, `/recruit`, `/shortlist`; `DELETE /shortlist?profile_id=...`. See `/docs` for payloads. The API and shortlist are local demo features without authentication or per-user isolation. Add authentication, authorization, HTTPS and production secrets before public deployment. Frontend API address is configurable through `SCOUTIQ_API_URL`; database connection through `DATABASE_URL`.
-
-## Repository and attribution
-
-Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data). Credit StatsBomb when using the data; review the upstream terms and attribution requirements before publishing the included data, notebook, models or derived files. Do not assume a code license grants data redistribution rights. No blanket license is applied to third-party data. The original notebook and user-provided exports are included for private development. Check the notebook for personal information and credentials before publishing.
-
-## Verification
-
-Seven API tests passed in the build environment, including reproduction of the Messi/Neymar result, the Zlatan striker ranking, explanation totals, shortlist persistence and request validation. Python compilation passed. Streamlit is not installed in that environment, so interactive frontend execution, PostgreSQL, Docker and public hosting have not been verified. Dependency ranges avoid pickle-version coupling; they are not an exact lockfile. Run tests and smoke-test all pages after installation.
+The historical-data application requires separately
+available local datasets and model artifacts.
 
 ## Data Source and Attribution
 
-ScoutIQ uses historical football event data from
-StatsBomb Open Data for non-commercial research
-and educational purposes.
+Historical research was conducted using StatsBomb Open Data.
 
-Data provider: StatsBomb
+Data source:
 https://github.com/hudl/open-data
 
 Season: 2015/2016
 
-ScoutIQ is an independent portfolio project and
-is not affiliated with or endorsed by StatsBomb.
-## Cloud demonstration
+The historical analysis covers the Premier League,
+La Liga, Serie A and Ligue 1.
 
-Public demo uses independently generated fictional profiles (288), not the historical exports. It illustrates recommendation, clustering, comparison and recruitment mechanics; it does not reproduce real-player results. Historical mode remains the default locally. Set `SCOUTIQ_MODE=demo` and `SCOUTIQ_READ_ONLY=1` in Render; shortlist endpoints are disabled. The source repository does not need data/, models/, reports/ or notebooks/ to deploy the demo. Do not publish historical data or analysis until applicable permissions and StatsBomb logo attribution are satisfied.
+The publicly deployed demonstration uses clearly labelled
+fictional player profiles. Historical datasets are not
+redistributed through this repository.
 
-Render: Python 3.12.10, build `pip install -r requirements.txt`, start `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, health `/health`. Streamlit: entry point `frontend/app.py`; set `SCOUTIQ_API_URL` in Community Cloud secrets to your actual HTTPS Render URL. Do not include credentials in the repository. Cloud demo evaluation page intentionally does not display historical results. Run `python -m pytest -q tests/test_cloud_demo.py` for the independent fixture smoke test. For historical tests with the private files present, run `python -m pytest -q tests/test_api.py` locally with demo mode unset.
+ScoutIQ is an independent educational portfolio project
+and is not affiliated with StatsBomb.
+
+## Limitations
+
+- Historical research covers one football season.
+- Playing-style clusters show substantial overlap.
+- Recommendations are influenced by tactical roles,
+  playing time and team context.
+- Recommendation consistency does not guarantee
+  successful player recruitment.
+- Optimization results are exploratory rather than
+  independent out-of-sample performance estimates.
+- The public demonstration uses fictional data.
+
+## Future Improvements
+
+- Multi-season validation
+- League-strength adjustments
+- Team-possession normalization
+- Expected threat modeling
+- Advanced player embeddings
+- Transfer market valuation
+- Live football data integration
+
+## Developer
+
+**Ahmed Amir**
+
+AI and Machine Learning Portfolio
+
+- GitHub: https://github.com/AhmedAmir1127-M2
+- Live Application: https://scoutiq-ahmed.streamlit.app/
+
+---
+
+Built to demonstrate applied machine learning,
+data engineering and intelligent software development.
